@@ -90,16 +90,22 @@
             <h2 class="text-2xl font-black text-[#ff8c00]">سلة الطلبات</h2>
             <button onclick="event.stopPropagation(); toggleCartPage(false)" class="text-black font-bold text-xl">✕ رجوع</button>
         </div>
+        
+        <!-- رسالة تحذير مواعيد العمل -->
+        <div id="working-hours-warning" style="display:none; text-align:center; color:#fff; background:#dc2626; padding:12px; border-radius:10px; margin-bottom:15px; font-weight:900; font-size:1rem;">
+            عفواً، المطعم مغلق الآن 🚫<br>مواعيد العمل واستقبال الطلبات من الساعة 8:00 صباحاً حتى 3:00 عصراً.
+        </div>
+
         <div id="cartItemsList" class="flex-grow overflow-y-auto mb-6 space-y-4 text-sm"></div>
         <div class="bg-white shadow-sm p-4 rounded-2xl mb-6">
-            <input type="text" id="userName" class="input-field" placeholder="الاسم بالكامل">
-            <input type="tel" id="userPhone" class="input-field" placeholder="رقم الموبايل (11 رقم)">
+            <input type="text" id="userName" class="input-field" placeholder="الاسم بالكامل (إجباري)">
+            <input type="tel" id="userPhone" class="input-field" placeholder="رقم الموبايل (11 رقم إجباري)" maxlength="11">
             <div class="text-[#ff8c00] font-bold text-center border-t pt-3 mt-2">📍 استلام من الفرع</div>
         </div>
         <div class="flex justify-between items-center p-4 bg-[#ff8c00] text-black rounded-xl mb-4 font-black text-xl shadow-md">
             <span>الإجمالي:</span><span id="finalTotal">0 ج.م</span>
         </div>
-        <button onclick="sendToWhatsApp()" class="w-full bg-[#25d366] text-white py-4 rounded-xl font-black text-lg shadow-md">إرسال الطلب واتساب ✅</button>
+        <button id="btn-send-wa" onclick="sendToWhatsApp()" class="w-full bg-[#25d366] text-white py-4 rounded-xl font-black text-lg shadow-md">إرسال الطلب واتساب ✅</button>
     </div>
 
     <div class="bg-white text-center py-10 px-5 border-t-4 border-[#ff8c00] mt-10 mb-20 shadow-inner">
@@ -269,7 +275,7 @@
         function updateCartBar() {
             let total = 0, count = 0, summary = []; 
             Object.values(cart).forEach(i => { 
-                                total += (i.price * i.qty); count += i.qty; 
+                total += (i.price * i.qty); count += i.qty; 
                 if(i.qty > 0) summary.push(`${i.name} (${i.qty})`); 
             });
 
@@ -283,7 +289,28 @@
 
         function toggleCartPage(show) {
             document.getElementById('cartPage').style.display = show ? "flex" : "none";
+            
             if(show) {
+                // التحقق من الوقت عند فتح السلة
+                let currentHour = new Date().getHours();
+                let btnSend = document.getElementById('btn-send-wa');
+                let warnBox = document.getElementById('working-hours-warning');
+
+                // 15 = الساعة 3 عصراً
+                if (currentHour < 8 || currentHour >= 15) {
+                    warnBox.style.display = 'block';
+                    btnSend.disabled = true;
+                    btnSend.style.background = '#9ca3af'; // لون رمادي باهت
+                    btnSend.innerText = 'المطعم مغلق الآن';
+                    btnSend.style.cursor = 'not-allowed';
+                } else {
+                    warnBox.style.display = 'none';
+                    btnSend.disabled = false;
+                    btnSend.style.background = '#25d366'; // لون الواتساب الأخضر
+                    btnSend.innerText = 'إرسال الطلب واتساب ✅';
+                    btnSend.style.cursor = 'pointer';
+                }
+
                 const list = document.getElementById('cartItemsList'); list.innerHTML = ""; let total = 0;
                 Object.values(cart).forEach(item => {
                     if(item.qty > 0) {
@@ -296,8 +323,16 @@
         }
 
         function sendToWhatsApp() {
+            // حماية إضافية لو العميل قدر يضغط على الزرار بطريقة ما والمطعم مقفول
+            let currentHour = new Date().getHours();
+            if (currentHour < 8 || currentHour >= 15) {
+                alert('عفواً، نستقبل الطلبات فقط من الساعة 8 صباحاً حتى 3 عصراً.');
+                return;
+            }
+
             const name = document.getElementById('userName').value.trim();
             const phone = document.getElementById('userPhone').value.trim();
+            
             if(!name) { alert("من فضلك اكتب اسمك"); return; }
             if(!/^(010|011|012|015)[0-9]{8}$/.test(phone)) { alert("برجاء إدخال رقم موبايل صحيح (11 رقم)"); return; }
 
